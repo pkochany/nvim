@@ -53,7 +53,12 @@ vim.keymap.set('n', '<leader>w', ':write<CR>')
 vim.keymap.set('n', '<leader>q', ':bdelete<CR>')
 vim.keymap.set('n', '<leader>ff', vim.lsp.buf.format)
 vim.keymap.set('n', '<leader>t', ":Pick files<CR>")
-vim.keymap.set('n', '<leader>r', ":Pick grep_live<CR>")
+-- git grep searches tracked files only, including hidden ones (e.g. .github/)
+local function grep_live()
+	local in_git = vim.fn.system({ 'git', 'rev-parse', '--is-inside-work-tree' }):match('true')
+	pick.builtin.grep_live({ tool = in_git and 'git' or nil })
+end
+vim.keymap.set('n', '<leader>r', grep_live)
 vim.keymap.set('v', '<leader>r', function()
 	local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = vim.fn.mode() })
 	vim.cmd('normal! \27')
@@ -63,7 +68,7 @@ vim.keymap.set('v', '<leader>r', function()
 	vim.schedule(function()
 		pick.set_picker_query(vim.split(text, ''))
 	end)
-	pick.builtin.grep_live()
+	grep_live()
 end)
 vim.keymap.set('n', '<leader>e', ":Oil<CR>")
 vim.keymap.set('n', '<leader>b', ":Gitsigns toggle_current_line_blame<CR>")
@@ -172,6 +177,7 @@ require "mini.pick".setup({ -- turn on modal for fzf search
 		page_up = { char = '<PageUp>', func = pick_feed('<C-p>', 10) },
 		to_start = { char = '<Home>', func = pick_feed('<C-g>', 1) },
 		to_end = { char = '<End>', func = pick_feed('<C-g><C-p>', 1) },
+		choose_marked = '<C-q>',
 	},
 })
 require "oil".setup({		-- turn on oil

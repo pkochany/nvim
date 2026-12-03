@@ -40,7 +40,21 @@ vim.pack.add({
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
 	{ src = "https://github.com/nvim-tree/nvim-web-devicons" },
 	{ src = "https://github.com/akinsho/bufferline.nvim" },
-	{ src = "https://github.com/refractalize/oil-git-status.nvim" }
+	{ src = "https://github.com/refractalize/oil-git-status.nvim" },
+	{ src = "https://github.com/stevearc/conform.nvim" } -- external formatters (respect project config)
+})
+
+require("conform").setup({
+	formatters_by_ft = {
+		php = { "php_cs_fixer" },
+		sh = { "shfmt" },
+		bash = { "shfmt" },
+	},
+	formatters = {
+		-- skip when project has no config, so default style is never imposed
+		php_cs_fixer = { require_cwd = true },
+	},
+	default_format_opts = { lsp_format = "fallback", timeout_ms = 5000 },
 })
 
 local pick = require('mini.pick')
@@ -51,7 +65,7 @@ vim.keymap.set('n', '<leader>z', vim.diagnostic.goto_prev)
 vim.keymap.set('n', '<leader>x', vim.diagnostic.goto_next)
 vim.keymap.set('n', '<leader>w', ':write<CR>')
 vim.keymap.set('n', '<leader>q', ':bdelete<CR>')
-vim.keymap.set('n', '<leader>ff', vim.lsp.buf.format)
+vim.keymap.set('n', '<leader>ff', function() require("conform").format() end)
 vim.keymap.set('n', '<leader>t', ":Pick files<CR>")
 -- git grep searches tracked files only, including hidden ones (e.g. .github/)
 local function grep_live()
@@ -117,6 +131,7 @@ local treesitter_langs = {
   "json",
   "lua",
   "php",
+  "sql",
 }
 require("nvim-treesitter").install(treesitter_langs)
 
@@ -189,7 +204,7 @@ require "oil".setup({		-- turn on oil
 	show_hidden = true,
   },
   win_options = {
-	signcolumn = "yes:1", -- add column for git status
+	signcolumn = "yes:2", -- add column for git status
   }
 })
 -- Mark two files (Oil entry under cursor, or current buffer) and diff them
@@ -396,7 +411,7 @@ vim.lsp.config("ruff", {
   end,
 })
 
-vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "intelephense", "bashls" }) -- turn on linters
+vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "intelephense", "bashls", "sqls" }) -- turn on linters
 vim.lsp.config('lspconfig', {})
 
 require("catppuccin").setup({

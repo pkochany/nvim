@@ -396,7 +396,7 @@ vim.lsp.config("ruff", {
   end,
 })
 
-vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "phpantom_lsp", "bashls" }) -- turn on linters
+vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "intelephense", "bashls" }) -- turn on linters
 vim.lsp.config('lspconfig', {})
 
 require("catppuccin").setup({

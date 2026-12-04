@@ -49,6 +49,7 @@ require("conform").setup({
 		php = { "php_cs_fixer" },
 		sh = { "shfmt" },
 		bash = { "shfmt" },
+		yaml = { "prettier" },
 	},
 	formatters = {
 		-- skip when project has no config, so default style is never imposed
@@ -187,6 +188,29 @@ local function pick_feed(key, n)
 		vim.api.nvim_feedkeys(keys:rep(n), 'mt', false)
 	end
 end
+-- copy marked (or current) picker items as relative/absolute paths
+local function copy_picker_paths(absolute)
+	return function()
+		local matches = MiniPick.get_picker_matches()
+		if not matches then return end
+		local items = #matches.marked > 0 and matches.marked or { matches.current }
+		local cwd = (MiniPick.get_picker_opts().source or {}).cwd or vim.fn.getcwd()
+		local paths = {}
+		for _, item in ipairs(items) do
+			local path = type(item) == 'table' and (item.path or item[1]) or item
+			if type(path) == 'string' then
+				path = path:gsub('^(.-):%d+:%d+:.*$', '%1') -- strip grep line:col suffix
+				local full = vim.fn.fnamemodify(path:sub(1, 1) == '/' and path or (cwd .. '/' .. path), ':p')
+				table.insert(paths, absolute and full or vim.fn.fnamemodify(full, ':.'))
+			end
+		end
+		if #paths == 0 then return end
+		local text = table.concat(paths, '\n')
+		vim.fn.setreg('+', text)
+		vim.fn.setreg('"', text)
+		vim.notify('Copied ' .. #paths .. (absolute and ' absolute' or ' relative') .. ' path(s)')
+	end
+end
 require "mini.pick".setup({ -- turn on modal for fzf search
 	mappings = {
 		page_down = { char = '<PageDown>', func = pick_feed('<C-n>', 10) },
@@ -194,6 +218,8 @@ require "mini.pick".setup({ -- turn on modal for fzf search
 		to_start = { char = '<Home>', func = pick_feed('<C-g>', 1) },
 		to_end = { char = '<End>', func = pick_feed('<C-g><C-p>', 1) },
 		choose_marked = '<C-q>',
+		copy_rel_paths = { char = '<C-y>', func = copy_picker_paths(false) },
+		copy_abs_paths = { char = '<C-S-y>', func = copy_picker_paths(true) },
 	},
 })
 require "oil".setup({		-- turn on oil
@@ -412,7 +438,18 @@ vim.lsp.config("ruff", {
   end,
 })
 
-vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "intelephense", "bashls", "sqls" }) -- turn on linters
+vim.lsp.config("yamlls", {
+  settings = {
+	yaml = {
+	  validate = true,
+	  format = { enable = false }, -- formatting is done by prettier via conform
+	  schemaStore = { enable = false, url = "" }, -- use schemastore.nvim instead
+	  schemas = require("schemastore").yaml.schemas(),
+	},
+  },
+})
+
+vim.lsp.enable({ "lua_ls", "eslint", "ts_ls", "pyright", "ruff", "jsonls", "tailwindcss", "intelephense", "bashls", "sqls", "yamlls" }) -- turn on linters
 vim.lsp.config('lspconfig', {})
 
 require("catppuccin").setup({
